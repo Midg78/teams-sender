@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<!-- saved from url=(0050)file:///Users/robertmidgley/Downloads/index_2.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Teams Sender</title>
+<script src="./Claude Teams Sender_files/msal-browser.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f3f2f1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.10);
+    padding: 32px;
+    width: 100%;
+    max-width: 520px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .logo {
+    width: 36px;
+    height: 36px;
+    background: #5558af;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  h1 { font-size: 20px; color: #201f1e; font-weight: 600; }
+  .subtitle { font-size: 13px; color: #605e5c; margin-top: 2px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: #5558af; color: white; width: 100%; justify-content: center; }
+  .btn-primary:hover { background: #444791; }
+  .btn-secondary { background: #edebe9; color: #201f1e; }
+  .btn-secondary:hover { background: #e1dfdd; }
+  .btn-send { background: #5558af; color: white; }
+  .btn-send:hover { background: #444791; }
+  .btn-danger { background: #d13438; color: white; font-size: 13px; padding: 6px 14px; }
+  .btn-danger:hover { background: #b52c30; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .user-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f3f2f1;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: #605e5c;
+  }
+  .user-bar strong { color: #201f1e; }
+
+  label { display: block; font-size: 13px; font-weight: 500; color: #323130; margin-bottom: 6px; }
+  select, textarea {
+    width: 100%;
+    border: 1px solid #d2d0ce;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: #201f1e;
+    background: white;
+    outline: none;
+    transition: border 0.15s;
+    font-family: inherit;
+  }
+  select:focus, textarea:focus { border-color: #5558af; box-shadow: 0 0 0 2px rgba(85,88,175,0.15); }
+  textarea { resize: vertical; min-height: 100px; }
+
+  .field { margin-bottom: 18px; }
+
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+
+  .status {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: none;
+  }
+  .status.success { background: #dff6dd; color: #107c10; display: block; }
+  .status.error { background: #fde7e9; color: #a4262c; display: block; }
+  .status.info { background: #eff6fc; color: #0078d4; display: block; }
+
+  .loading { display: flex; align-items: center; gap: 8px; color: #605e5c; font-size: 13px; margin-top: 12px; }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid #d2d0ce;
+    border-top-color: #5558af;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #loginSection, #appSection { }
+  #appSection { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="logo">T</div>
+    <div>
+      <h1>Claude Teams Sender</h1>
+      <div class="subtitle">Send Teams messages from Claude</div>
+    </div>
+  </div>
+
+  <!-- Login -->
+  <div id="loginSection">
+    <p style="font-size:14px;color:#605e5c;margin-bottom:20px;">Sign in with your MWC Microsoft account to send Teams messages directly from Claude.</p>
+    <button class="btn btn-primary" onclick="signIn()">
+      <svg width="16" height="16" viewBox="0 0 21 21" fill="none"><rect x="1" y="1" width="9" height="9" fill="#f25022"></rect><rect x="11" y="1" width="9" height="9" fill="#7fba00"></rect><rect x="1" y="11" width="9" height="9" fill="#00a4ef"></rect><rect x="11" y="11" width="9" height="9" fill="#ffb900"></rect></svg>
+      Sign in with Microsoft
+    </button>
+    <div id="loginStatus" class="status"></div>
+  </div>
+
+  <!-- App -->
+  <div id="appSection">
+    <div class="user-bar">
+      <span>Signed in as <strong id="userName"></strong></span>
+      <button class="btn btn-danger" onclick="signOut()">Sign out</button>
+    </div>
+
+    <div class="field">
+      <label for="chatSelect">Conversation</label>
+      <select id="chatSelect">
+        <option value="">— Loading chats… —</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="messageBox">Message</label>
+      <textarea id="messageBox" placeholder="Type your message here…"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="refreshChats()">↻ Refresh</button>
+      <button class="btn btn-send" onclick="sendMessage()">Send →</button>
+    </div>
+
+    <div id="sendStatus" class="status"></div>
+    <div id="loadingChats" class="loading" style="display:none"><div class="spinner"></div> Loading conversations…</div>
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = '117ecc2b-965e-496e-a13d-605a8b031cba';
+const TENANT_ID = 'ba92cc22-30da-4ea7-93db-2a0076970f6a';
+
+const msalConfig = {
+  auth: {
+    clientId: CLIENT_ID,
+    authority: `https://login.microsoftonline.com/${TENANT_ID}`,
+    redirectUri: "https://midg78.github.io/teams-sender/",
+  },
+  cache: { cacheLocation: 'sessionStorage' }
+};
+
+const scopes = ['https://graph.microsoft.com/ChatMessage.Send', 'https://graph.microsoft.com/Chat.ReadWrite', 'https://graph.microsoft.com/User.Read'];
+
+let msalInstance;
+let currentAccount;
+
+async function init() {
+  msalInstance = new msal.PublicClientApplication(msalConfig);
+  await msalInstance.initialize();
+
+  // Handle redirect
+  try {
+    const result = await msalInstance.handleRedirectPromise();
+    if (result) {
+      currentAccount = result.account;
+      showApp();
+    } else {
+      const accounts = msalInstance.getAllAccounts();
+      if (accounts.length > 0) {
+        currentAccount = accounts[0];
+        showApp();
+      }
+    }
+  } catch (e) {
+    showStatus('loginStatus', 'error', 'Sign-in error: ' + e.message);
+  }
+}
+
+async function signIn() {
+  try {
+    await msalInstance.loginRedirect({ scopes });
+  } catch (e) {
+    showStatus('loginStatus', 'error', e.message);
+  }
+}
+
+function signOut() {
+  msalInstance.logoutRedirect({ account: currentAccount });
+}
+
+async function getToken() {
+  const req = { scopes, account: currentAccount };
+  try {
+    const res = await msalInstance.acquireTokenSilent(req);
+    return res.accessToken;
+  } catch {
+    const res = await msalInstance.acquireTokenRedirect(req);
+    return res?.accessToken;
+  }
+}
+
+async function showApp() {
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('appSection').style.display = 'block';
+  document.getElementById('userName').textContent = currentAccount.name || currentAccount.username;
+  await refreshChats();
+}
+
+async function refreshChats() {
+  const select = document.getElementById('chatSelect');
+  const loading = document.getElementById('loadingChats');
+  select.innerHTML = '<option value="">— Loading… —</option>';
+  loading.style.display = 'flex';
+
+  try {
+    const token = await getToken();
+    const res = await fetch('https://graph.microsoft.com/v1.0/me/chats?$expand=members&$top=50', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await res.json();
+    loading.style.display = 'none';
+
+    if (!data.value) {
+      select.innerHTML = '<option value="">— No chats found —</option>';
+      return;
+    }
+
+    select.innerHTML = '<option value="">— Select a conversation —</option>';
+    for (const chat of data.value) {
+      const label = getChatLabel(chat);
+      const opt = document.createElement('option');
+      opt.value = chat.id;
+      opt.textContent = label;
+      select.appendChild(opt);
+    }
+  } catch (e) {
+    loading.style.display = 'none';
+    select.innerHTML = '<option value="">— Error loading chats —</option>';
+    showStatus('sendStatus', 'error', 'Could not load chats: ' + e.message);
+  }
+}
+
+function getChatLabel(chat) {
+  if (chat.topic) return chat.topic;
+  if (chat.members && chat.members.length > 0) {
+    const others = chat.members
+      .filter(m => m.displayName && !m.displayName.includes(currentAccount.name?.split(' ')[0] || ''))
+      .map(m => m.displayName);
+    if (others.length > 0) return others.join(', ');
+    return chat.members.map(m => m.displayName).join(', ');
+  }
+  return chat.chatType === 'group' ? 'Group chat' : 'Chat ' + chat.id.substring(0, 8);
+}
+
+async function sendMessage() {
+  const chatId = document.getElementById('chatSelect').value;
+  const message = document.getElementById('messageBox').value.trim();
+
+  if (!chatId) { showStatus('sendStatus', 'error', 'Please select a conversation.'); return; }
+  if (!message) { showStatus('sendStatus', 'error', 'Please enter a message.'); return; }
+
+  try {
+    const token = await getToken();
+    const res = await fetch(`https://graph.microsoft.com/v1.0/me/chats/${encodeURIComponent(chatId)}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ body: { content: message } })
+    });
+
+    if (res.ok) {
+      showStatus('sendStatus', 'success', '✓ Message sent successfully!');
+      document.getElementById('messageBox').value = '';
+    } else {
+      const err = await res.json();
+      showStatus('sendStatus', 'error', 'Failed: ' + (err.error?.message || res.statusText));
+    }
+  } catch (e) {
+    showStatus('sendStatus', 'error', 'Error: ' + e.message);
+  }
+}
+
+function showStatus(id, type, msg) {
+  const el = document.getElementById(id);
+  el.className = 'status ' + type;
+  el.textContent = msg;
+  setTimeout(() => { el.className = 'status'; }, 5000);
+}
+
+init();
+</script>
+
+
+</body></html>
